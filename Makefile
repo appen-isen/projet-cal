@@ -1,16 +1,19 @@
 # Variables
 BACKEND_DIR=backend
-BACKEND_BINARY=backend
 
 # Règles
-all: build-backend start-backend
+all: install start
 
-build-backend:
-	@echo "Building backend..."
-	cd $(BACKEND_DIR) && go build -o $(BACKEND_BINARY)
+install:
+	@echo "Installing backend dependencies..."
+	cd $(BACKEND_DIR) && npm install
 
-start-backend:
+start:
 	@echo "Starting backend..."
-	cd $(BACKEND_DIR) && ./$(BACKEND_BINARY)
+	cd $(BACKEND_DIR) && npm start
 
-.PHONY: all build-backend start-backend
+dev:
+	@echo "Starting backend in watch mode..."
+	cd $(BACKEND_DIR) && npm run dev
+
+.PHONY: all install start dev

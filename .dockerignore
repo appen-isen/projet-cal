@@ -15,7 +15,7 @@ README.md
 *~
 
 # Build artifacts
-backend/main
+backend/node_modules
 *.exe
 
 # Logs
@@ -28,8 +28,8 @@ Thumbs.db
 # Node modules (if any)
 node_modules
 
-# Test files
-*_test.go
+# Tests
+*.test.js
 
 # Bruno API client
 backend/API-Projet-CAL

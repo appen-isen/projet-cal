@@ -1,52 +1,26 @@
-# Multi-stage build for optimized image size
-FROM golang:1.23-alpine AS backend-builder
+FROM node:24-alpine
 
-# Install build dependencies
-RUN apk add --no-cache git
+# Fuseau horaire : la date du jour est calculée à l'heure de Paris
+RUN apk add --no-cache tzdata
+ENV TZ=Europe/Paris \
+    NODE_ENV=production \
+    FILE_NAME=date_link.txt
 
-# Set working directory for backend
 WORKDIR /app/backend
 
-# Copy go mod files
-COPY backend/go.mod backend/go.sum ./
+# Dépendances (couche mise en cache tant que package*.json ne change pas)
+COPY backend/package.json backend/package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 
-# Download dependencies
-RUN go mod download
+# Code du serveur et données
+COPY backend/server.js backend/date_link.txt ./
 
-# Copy backend source code
-COPY backend/ ./
+# Frontend servi par Express depuis ../frontend
+COPY frontend/ /app/frontend/
 
-# Build the application
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main .
+# Exécution sans les droits root
+USER node
 
-# Final stage - minimal image
-FROM alpine:latest
-
-# Install ca-certificates for HTTPS requests
-RUN apk --no-cache add ca-certificates tzdata
-
-# Set timezone (adjust as needed)
-ENV TZ=Europe/Paris
-
-WORKDIR /app
-
-# Copy the built binary from builder
-COPY --from=backend-builder /app/backend/main ./backend/main
-
-# Copy frontend files
-COPY frontend/ ./frontend/
-
-# Copy backend data file
-COPY backend/date_link.txt ./backend/date_link.txt
-
-# Create .env file to prevent crash in API handler
-RUN echo "FILE_NAME=date_link.txt" > ./backend/.env
-
-# Expose port
 EXPOSE 8080
 
-# Set working directory to backend so relative paths work
-WORKDIR /app/backend
-
-# Run the application
-CMD ["./main"]
+CMD ["node", "server.js"]
