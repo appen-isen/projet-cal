@@ -1,14 +1,9 @@
 // URL de l'API
-const apiUrl = "https://calendrier.appen.fr/api/get_day";
+const apiUrl = `${document.location.protocol}//${document.location.host}/api/get_day`
 
 // Fonction pour récupérer les données depuis l'API
 async function fetchDayData() {
     try {
-        /* Ancienne version
-        const dateAuj = new Date().toISOString().slice(0, 10).split("-").reverse().join("-");
-        const apiUrlLegacy = "https://calendrier.appen.fr/api/get_link?date=" + dateAuj;
-        const response = await fetch(apiUrlLegacy);
-        */
         const response = await fetch(apiUrl);
 
         if (!response.ok) {
