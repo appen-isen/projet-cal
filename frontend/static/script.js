@@ -1,23 +1,32 @@
-let cached_prizes = null;
+const API_URL = "/api/available_prizes";
+const WAKE_THRESHOLD = 30 * 1000; // A gap this long between two ticks means the device was asleep
 
-/*  Formatting date DD-MM-YYYY  ------------------------------ */
-function formatDate(date) {
-    const dd = String(date.getDate()).padStart(2, "0");
-    const mm = String(date.getMonth() + 1).padStart(2, "0");
-    return `${dd}-${mm}-${date.getFullYear()}`;
+/* Calendar state ------------------------------ */
+/*
+    calendar = {
+        year, month,
+        now,          // Server time (ISO) when the data was fetched
+        opens_at,     // Day 1 at midnight (ISO)
+        closes_at,    // Day after the last box at midnight (ISO)
+        opened_days,  // Number of boxes whose day has started
+        prizes: [{ day, link? }]  // link only for the current day
+    }
+*/
+let calendar = null;
+let calendarPromise = null;
+let fetchedDay = null; // Day of the last refresh (set when the request starts, so it's sent only once per day)
+let clockOffset = 0; // Server time - client time, so the countdown doesn't rely on the user's clock
+
+function serverNow() {
+    return Date.now() + clockOffset;
+}
+
+function currentDay() {
+    return new Date(serverNow()).toDateString();
 }
 
 /* Fetch data from the API ------------------------------ */
-/*
-    Return a collection of Prizes that where available or are currently available:
-    {
-        date: "DD-MM-YYYY",
-        link?: <string> // Only the day of the slot can be opened
-    }
-
-*/
-const API_URL = `${document.location.protocol}//${document.location.host}/api/available_prizes`
-async function fetchAvailablePrizes() {
+async function fetchCalendar() {
     try {
         const response = await fetch(API_URL);
 
@@ -26,76 +35,166 @@ async function fetchAvailablePrizes() {
         }
 
         const data = await response.json();
+        calendar = data;
+        clockOffset = Date.parse(data.now) - Date.now();
+        fetchedDay = currentDay();
+        document.querySelector("#year").textContent = data.year;
+        updateStatus();
         return data;
     } catch (error) {
         console.error("Erreur lors de l'appel API :", error);
+        return calendar; // Keep the previous data if a refresh fails (null on first load)
+    }
+}
+
+// Return cached data (fetched on page load), retrying only if the last fetch failed
+function getCalendar() {
+    if (!calendarPromise || !calendar) {
+        calendarPromise = fetchCalendar();
+    }
+    return calendarPromise;
+}
+
+// Refetch only if a new day has started since the cached data (once per day)
+function refreshIfDayChanged() {
+    if (!calendar) return;
+
+    const today = currentDay();
+    if (today === fetchedDay) return;
+
+    fetchedDay = today;
+    calendarPromise = fetchCalendar();
+}
+
+/* Countdown before day 1 & message after the last day ------------------------------ */
+function formatCountdown(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const days = Math.floor(total / 86400);
+    const hours = Math.floor((total % 86400) / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${days} j ${pad(hours)} h ${pad(minutes)} min ${pad(seconds)} s`;
+}
+
+function updateStatus() {
+    const status = document.querySelector("#status");
+    if (!calendar) return;
+
+    const now = serverNow();
+    const opensAt = Date.parse(calendar.opens_at);
+    const closesAt = Date.parse(calendar.closes_at);
+
+    if (now < opensAt) {
+        status.textContent = `Ouverture de la première case dans ${formatCountdown(opensAt - now)}`;
+        status.hidden = false;
+    } else if (now >= closesAt) {
+        status.textContent = `Le calendrier de l'Avent ${calendar.year} est terminé, merci à tous d'avoir participé ! Rendez-vous l'année prochaine 🎄`;
+        status.hidden = false;
+    } else {
+        status.hidden = true;
     }
 }
 
 /* Init the DOM manipulation ------------------------------ */
+function boxDateLabel(day) {
+    const month = new Date(calendar.year, calendar.month - 1, 1)
+        .toLocaleDateString("fr-FR", { month: "long" });
+    return `${day === 1 ? "1er" : day} ${month}`;
+}
+
 function initCalendar() {
     document.querySelectorAll(".box").forEach(box => {
         box.addEventListener("click", async () => {
-            // Abort if the data isn't properly loaded
-            if (!cached_prizes) return;
+            const data = await getCalendar();
 
-            const year = new Date().getFullYear();
-            const month = new Date().getMonth()+1;
-            const dayNumber = parseInt(box.id.split("-")[1]);
+            if (!data) {
+                openModal({
+                    text: "Impossible de charger le calendrier pour le moment.",
+                    note: "Vérifie ta connexion puis recharge la page."
+                });
+                return;
+            }
 
-            const boxDate = formatDate(new Date(year, month, dayNumber));
-            const prize = cached_prizes.find(p => p.date === boxDate);
+            const day = parseInt(box.id.split("-")[1], 10);
+            const prize = data.prizes.find(p => p.day === day);
 
-            const link = prize?.link;
-
-            if (prize && link) {
-                showModal(`Ouvre cette case en accédant au lien suivant : <a href="${link}" target="_blank">${link}</a>`);
+            if (prize?.link) {
+                openModal({ text: "Ouvre cette case en accédant au lien suivant :", link: prize.link });
             } else if (prize) {
-                showModal("Le tirage de ce lot à déjà été fait, il n'est plus disponible !");
+                openModal({ text: "Le tirage de ce lot a déjà été fait, il n'est plus disponible !" });
+            } else if (day <= data.opened_days) {
+                openModal({
+                    text: "Il n'y avait pas de lot dans cette case.",
+                    note: "PS: Il n'y a que des lots en semaine."
+                });
             } else {
-                showModal("Cette case n'est pas encore disponible ou alors n'a aucun lot !<br><small>PS: Il n'y a que des lots en semaine.</small>");
+                openModal({
+                    text: `Cette case n'est pas encore disponible, reviens le ${boxDateLabel(day)} !`,
+                    note: "PS: Il n'y a que des lots en semaine."
+                });
             }
         });
     });
-}
 
-/* Display a popup element of the page ------------------------------ */
-function showModal(message) {
-    const modal = document.createElement("div");
-    modal.className = "modal";
-    modal.innerHTML = `
-        <div class="modal-content">
-            <span class="close">&times;</span>
-            <p>${message}</p>
-        </div>
-    `;
-
-    document.body.appendChild(modal);
-
-    // Fermer la modale quand l'utilisateur clique sur "close"
-    modal.querySelector(".close").addEventListener("click", () => {
-        modal.remove();
-    });
-
-    // Fermer la modale si l'utilisateur clique à l'extérieur du contenu
+    // Close when clicking the backdrop (fallback for browsers without closedby="any")
+    const modal = document.querySelector("#modal");
     modal.addEventListener("click", (event) => {
-        if (event.target === modal) {
-            modal.remove();
-        }
+        if (event.target === modal) modal.close();
     });
 }
 
-/* Main function, cache the available prizes & interact with the DOM ------------------------------ */
-async function main() {
-    fetchAvailablePrizes().then(data => {
-        cached_prizes = data;
-    });
+/* Display the native dialog of the page ------------------------------ */
+function openModal({ text, link = null, note = null }) {
+    const modal = document.querySelector("#modal");
+    const textEl = document.querySelector("#modal--text");
+    const linkEl = document.querySelector("#modal--link");
+    const noteEl = document.querySelector("#modal--note");
 
-    document.querySelector("#year").innerText = new Date().getFullYear();
-    
-    document.addEventListener("DOMContentLoaded", () => {
-        initCalendar();
-    });
+    textEl.textContent = text;
 
+    linkEl.hidden = !link;
+    if (link) {
+        linkEl.href = link;
+        linkEl.textContent = link;
+    } else {
+        linkEl.removeAttribute("href");
+        linkEl.textContent = "";
+    }
+
+    noteEl.hidden = !note;
+    noteEl.textContent = note ?? "";
+
+    if (!modal.open) modal.showModal();
 }
+
+/* Main function, cache the calendar & interact with the DOM ------------------------------ */
+function main() {
+    // Fallback until the API answers
+    document.querySelector("#year").textContent = new Date().getFullYear();
+
+    initCalendar();
+    getCalendar();
+
+    // Countdown tick, also detects the device waking up from sleep (timers are paused meanwhile)
+    let lastTick = Date.now();
+    setInterval(() => {
+        if (Date.now() - lastTick > WAKE_THRESHOLD) refreshIfDayChanged();
+        lastTick = Date.now();
+        updateStatus();
+    }, 1000);
+
+    // Every minute, check that the cached data is still from today
+    setInterval(refreshIfDayChanged, 60 * 1000);
+
+    // Tab shown again, or page restored from the browser's back/forward cache
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") refreshIfDayChanged();
+    });
+    window.addEventListener("pageshow", (event) => {
+        if (event.persisted) refreshIfDayChanged();
+    });
+}
+
+// The script is loaded at the end of <body>, the DOM is already available
 main();

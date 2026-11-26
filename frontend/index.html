@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 
 <head>
     <meta charset="UTF-8">
@@ -39,6 +39,7 @@
     </div>
     <div class="background">
         <h1>Calendrier de l'Avent <span id="year"></span></h1>
+        <p id="status" class="status" hidden></p>
         <div class="grid">
             <button class="box box-5" id="day-5">5</button>
             <button class="box box-17" id="day-17">17</button>
@@ -69,6 +70,16 @@
             <p>🎄 Site réalisé par <span class="highlight">Appen</span> pour le BDE de l'ISEN Nantes 🎄</p>
         </footer>
     </div>
+    <dialog id="modal" class="modal" closedby="any" aria-labelledby="modal--text">
+        <div class="modal-content">
+            <form method="dialog">
+                <button class="close" aria-label="Fermer">&times;</button>
+            </form>
+            <p id="modal--text"></p>
+            <a id="modal--link" target="_blank" rel="noopener" hidden></a>
+            <p><small id="modal--note" hidden></small></p>
+        </div>
+    </dialog>
     <script src="static/script.js"></script>
 </body>
 

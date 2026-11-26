@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
     calendrier-avent:
         build:
@@ -9,9 +7,15 @@ services:
         ports:
             - "8080:8080"
         environment:
-            - FILE_NAME=date_link.txt
+            - PRIZES_FILENAME=prizes.json
             - NODE_ENV=production
         volumes:
-            # Mount date_link.txt so you can update it without rebuilding
-            - ./backend/date_link.txt:/app/backend/date_link.txt:ro
+            # Mount prizes.json so you can update it without rebuilding (re-read on every request)
+            - ./backend/prizes.json:/app/backend/prizes.json:ro
+        healthcheck:
+            test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 10s
         restart: unless-stopped

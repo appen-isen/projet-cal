@@ -4,7 +4,7 @@ FROM node:24-alpine
 RUN apk add --no-cache tzdata
 ENV TZ=Europe/Paris \
     NODE_ENV=production \
-    FILE_NAME=date_link.txt
+    PRIZES_FILENAME=prizes.json
 
 WORKDIR /app/backend
 
@@ -13,7 +13,7 @@ COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 # Code du serveur et données
-COPY backend/server.js backend/date_link.txt ./
+COPY backend/server.js backend/prizes.json ./
 
 # Frontend servi par Express depuis ../frontend
 COPY frontend/ /app/frontend/
