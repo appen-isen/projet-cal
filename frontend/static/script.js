@@ -1,53 +1,66 @@
-// URL de l'API
-const apiUrl = `${document.location.protocol}//${document.location.host}/api/get_day`
+let cached_prizes = null;
 
-// Fonction pour récupérer les données depuis l'API
-async function fetchDayData() {
+/*  Formatting date DD-MM-YYYY  ------------------------------ */
+function formatDate(date) {
+    const dd = String(date.getDate()).padStart(2, "0");
+    const mm = String(date.getMonth() + 1).padStart(2, "0");
+    return `${dd}-${mm}-${date.getFullYear()}`;
+}
+
+/* Fetch data from the API ------------------------------ */
+/*
+    Return a collection of Prizes that where available or are currently available:
+    {
+        date: "DD-MM-YYYY",
+        link?: <string> // Only the day of the slot can be opened
+    }
+
+*/
+const API_URL = `${document.location.protocol}//${document.location.host}/api/available_prizes`
+async function fetchAvailablePrizes() {
     try {
-        const response = await fetch(apiUrl);
+        const response = await fetch(API_URL);
 
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        const data = await response.json(); // Exemple de réponse : { link: "...", date: "27-11-2024" }
+        const data = await response.json();
         return data;
     } catch (error) {
         console.error("Erreur lors de l'appel API :", error);
     }
 }
 
-// Fonction pour initialiser les événements des boîtes
+/* Init the DOM manipulation ------------------------------ */
 function initCalendar() {
-    const boxes = document.querySelectorAll(".box");
-
-    // Attacher un événement 'click' à chaque boîte
-    boxes.forEach(box => {
+    document.querySelectorAll(".box").forEach(box => {
         box.addEventListener("click", async () => {
-            const dayNumber = box.id.split("-")[1]; // Récupère le numéro de la boîte à partir de l'ID
-            const dayData = await fetchDayData();
+            // Abort if the data isn't properly loaded
+            if (!cached_prizes) return;
 
-            if (!dayData) return; // Si l'appel API échoue, on ne fait rien
+            const year = new Date().getFullYear();
+            const month = new Date().getMonth()+1;
+            const dayNumber = parseInt(box.id.split("-")[1]);
 
+            const boxDate = formatDate(new Date(year, month, dayNumber));
+            const prize = cached_prizes.find(p => p.date === boxDate);
 
-            const todayDate = parseInt(dayData.date.split("-")[0], 10); // Extraire le jour de la date (ex : "27")
-            const link = dayData.link;
+            const link = prize?.link;
 
-            if (parseInt(dayNumber, 10) === todayDate) {
-                if (link)
-                    showModal(`Voici votre lien du jour : <a href="${link}" target="_blank">${link}</a>`);
-                else
-                    showModal("Ce lien n'existe pas. Si cela n'est pas normale, veuillez contacter <a href='https://instagram.com/appen_isen'>Appen sur instagram</a>.");
+            if (prize && link) {
+                showModal(`Ouvre cette case en accédant au lien suivant : <a href="${link}" target="_blank">${link}</a>`);
+            } else if (prize) {
+                showModal("Le tirage de ce lot à déjà été fait, il n'est plus disponible !");
             } else {
-                showModal("Ce lien n'est pas encore ou plus disponible !");
+                showModal("Cette case n'est pas encore disponible ou alors n'a aucun lot !<br><small>PS: Il n'y a que des lots en semaine.</small>");
             }
         });
     });
 }
 
-// Fonction pour afficher une modale
+/* Display a popup element of the page ------------------------------ */
 function showModal(message) {
-    // Créer la structure HTML de la modale
     const modal = document.createElement("div");
     modal.className = "modal";
     modal.innerHTML = `
@@ -57,7 +70,6 @@ function showModal(message) {
         </div>
     `;
 
-    // Ajouter la modale au corps du document
     document.body.appendChild(modal);
 
     // Fermer la modale quand l'utilisateur clique sur "close"
@@ -73,7 +85,17 @@ function showModal(message) {
     });
 }
 
-// Appel de la fonction à l'initialisation de la page
-document.addEventListener("DOMContentLoaded", () => {
-    initCalendar();
-});
+/* Main function, cache the available prizes & interact with the DOM ------------------------------ */
+async function main() {
+    fetchAvailablePrizes().then(data => {
+        cached_prizes = data;
+    });
+
+    document.querySelector("#year").innerText = new Date().getFullYear();
+    
+    document.addEventListener("DOMContentLoaded", () => {
+        initCalendar();
+    });
+
+}
+main();
