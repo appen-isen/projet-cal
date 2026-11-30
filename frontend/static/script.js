@@ -13,7 +13,8 @@ const WAKE_THRESHOLD = 30 * 1000; // A gap this long between two ticks means the
         opens_at,     // Day 1 at midnight (ISO)
         closes_at,    // Day after the last box at midnight (ISO)
         opened_days,  // Number of boxes whose day has started
-        prizes: [{ day, name, note?, image?, open, winner? }]  // open: true only during the prize's day, winner: past prizes only
+        prizes: [{ day, name, note?, image?, open, closes_at?, winner? }]
+        // open: registrations open, closes_at: end of registrations (open prize only), winner: once closed
     }
 */
 let calendar = null;
@@ -59,12 +60,13 @@ function getCalendar() {
     return calendarPromise;
 }
 
-// Refetch only if a new day has started since the cached data (once per day)
-function refreshIfDayChanged() {
+// Refetch when a new day has started (new box) or when the open prize's registrations have closed (winner)
+function refreshIfOutdated() {
     if (!calendar) return;
 
     const today = currentDay();
-    if (today === fetchedDay) return;
+    const registrationsClosed = calendar.prizes.some(prize => prize.open && Date.parse(prize.closes_at) <= serverNow());
+    if (today === fetchedDay && !registrationsClosed) return;
 
     fetchedDay = today;
     calendarPromise = fetchCalendar();
@@ -212,7 +214,10 @@ async function submitRegistration(event) {
 
         if (response.ok || response.status === 409) {
             form.hidden = true;
-            document.querySelector("#modal--text").textContent = "C'est le lot du jour !";
+            const prize = calendar.prizes.find(p => p.day === day);
+            document.querySelector("#modal--text").textContent = prize?.closes_at
+                ? `C'est le lot du jour ! Tirage au sort à ${closingLabel(prize)}.`
+                : "C'est le lot du jour !";
             showRegisterMessage(response.ok
                 ? `C'est noté, tu participes au tirage avec ${data.email} !`
                 : `Tu étais déjà inscrit(e) au tirage avec ${data.email}.`, "success");
@@ -228,6 +233,11 @@ async function submitRegistration(event) {
 }
 
 /* Init the DOM manipulation ------------------------------ */
+// "19 h", in French time whatever the device's time zone
+function closingLabel(prize) {
+    return new Date(prize.closes_at).toLocaleTimeString("fr-FR", { hour: "numeric", timeZone: "Europe/Paris" });
+}
+
 function boxDateLabel(day) {
     const month = new Date(calendar.year, calendar.month - 1, 1)
         .toLocaleDateString("fr-FR", { month: "long" });
@@ -255,8 +265,8 @@ function initCalendar() {
                     title: prize.name,
                     image: prize.image,
                     text: getLocalRegistration(day)
-                        ? "C'est le lot du jour !"
-                        : "C'est le lot du jour ! Inscris-toi pour participer au tirage.",
+                        ? `C'est le lot du jour ! Tirage au sort à ${closingLabel(prize)}.`
+                        : `C'est le lot du jour ! Inscris-toi avant ${closingLabel(prize)} pour participer au tirage.`,
                     note: prize.note,
                     registrationDay: day
                 });
@@ -337,20 +347,20 @@ function main() {
     // Countdown tick, also detects the device waking up from sleep (timers are paused meanwhile)
     let lastTick = Date.now();
     setInterval(() => {
-        if (Date.now() - lastTick > WAKE_THRESHOLD) refreshIfDayChanged();
+        if (Date.now() - lastTick > WAKE_THRESHOLD) refreshIfOutdated();
         lastTick = Date.now();
         updateStatus();
     }, 1000);
 
-    // Every minute, check that the cached data is still from today
-    setInterval(refreshIfDayChanged, 60 * 1000);
+    // Every minute, check that the cached data is still up to date
+    setInterval(refreshIfOutdated, 60 * 1000);
 
     // Tab shown again, or page restored from the browser's back/forward cache
     document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") refreshIfDayChanged();
+        if (document.visibilityState === "visible") refreshIfOutdated();
     });
     window.addEventListener("pageshow", (event) => {
-        if (event.persisted) refreshIfDayChanged();
+        if (event.persisted) refreshIfOutdated();
     });
 }
 

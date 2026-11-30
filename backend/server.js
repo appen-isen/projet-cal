@@ -13,6 +13,14 @@ const PORT = process.env.PORT || 8080;
 const FRONTEND_DIR = path.join(dirname, "..", "frontend");
 const LAST_DAY = 24; // Number of boxes in the calendar
 
+// Registrations close (and the winner is drawn) at this hour on the prize's day, the next box opens at midnight
+const CLOSING_HOUR = Number(process.env.CLOSING_HOUR ?? 19);
+if (!Number.isInteger(CLOSING_HOUR) || CLOSING_HOUR < 1 || CLOSING_HOUR > 24) {
+    console.error(`CLOSING_HOUR must be an integer between 1 and 24 (24 = midnight)`);
+    process.exit(1);
+}
+const closingTime = (year, month, day) => new Date(year, month - 1, day, CLOSING_HOUR);
+
 if (!process.env.PRIZES_FILENAME) {
     console.error("PRIZES_FILENAME is not set (in backend/.env or as an environment variable)");
     process.exit(1);
@@ -81,7 +89,8 @@ async function loadPrizes() {
         opens_at: <ISO date>,   // Day 1 at midnight
         closes_at: <ISO date>,  // Day after the last box at midnight
         opened_days: <number>,  // Number of boxes whose day has started (0 to 24)
-        prizes: [{ day, name, note?, image?, open, winner? }]  // open: true only during the prize's day
+        prizes: [{ day, name, note?, image?, open, closes_at?, winner? }]
+        // open: registrations open (from midnight to CLOSING_HOUR), closes_at: only while open, winner: once closed
     }
 */
 async function getAvailablePrizes(_, res) {
@@ -103,13 +112,15 @@ async function getAvailablePrizes(_, res) {
     const prizes = prizes_data.prizes
         .filter(prize => prize.day <= opened_days)
         .map(({ day, name, note, image }) => {
-            const open = now < dayStart(day + 1);
+            const closesAt = closingTime(year, month, day);
+            const open = now < closesAt;
             return {
                 day,
                 name,
                 note,
                 image,
                 open,
+                closes_at: open ? closesAt.toISOString() : undefined,
                 // Past prizes only: "First Last", or null if nobody registered
                 winner: open ? undefined : fullName(ensureWinner(year, month, day)),
             };
@@ -196,7 +207,7 @@ function drawWinner(year, month, day) {
     return getWinner(year, month, day);
 }
 
-// The draw is done when the day is over, on the first request that needs it
+// The draw is done once registrations are closed, on the first request that needs it
 // (the server is single-threaded and the database calls are synchronous: no double draw possible)
 function ensureWinner(year, month, day) {
     return getWinner(year, month, day) ?? drawWinner(year, month, day);
@@ -239,12 +250,12 @@ async function register(req, res) {
         return res.status(404).json({ error: "Il n'y a pas de lot dans cette case." });
     }
 
-    // Registrations are only open during the prize's day
+    // Registrations are only open on the prize's day, from midnight to CLOSING_HOUR
     const now = serverNow();
     if (now < new Date(year, month - 1, day)) {
         return res.status(403).json({ error: "Les inscriptions pour ce lot ne sont pas encore ouvertes." });
     }
-    if (now >= new Date(year, month - 1, day + 1)) {
+    if (now >= closingTime(year, month, day)) {
         return res.status(403).json({ error: "Les inscriptions pour ce lot sont terminées." });
     }
 
@@ -290,8 +301,8 @@ function toCsv(rows) {
 function exportRegistrations(req, res) {
     const { year, month, day } = req.date;
 
-    // Make sure the draw is done if the day is over, so the winner column is filled
-    if (serverNow() >= new Date(year, month - 1, day + 1)) ensureWinner(year, month, day);
+    // Make sure the draw is done if registrations are closed, so the winner column is filled
+    if (serverNow() >= closingTime(year, month, day)) ensureWinner(year, month, day);
     const winner = getWinner(year, month, day);
 
     const rows = db.prepare(`
@@ -333,8 +344,8 @@ async function redraw(req, res) {
     const hasPrize = prizes_data.year === year && prizes_data.month === month
         && prizes_data.prizes.some(prize => prize.day === day);
     if (!hasPrize) return res.status(404).json({ error: "Il n'y a pas de lot à cette date." });
-    if (serverNow() < new Date(year, month - 1, day + 1)) {
-        return res.status(403).json({ error: "Le tirage ne peut être fait qu'une fois la journée terminée." });
+    if (serverNow() < closingTime(year, month, day)) {
+        return res.status(403).json({ error: `Le tirage ne peut être fait qu'après la clôture des inscriptions (${CLOSING_HOUR} h).` });
     }
 
     // First draw if nobody visited the site since midnight, otherwise a new draw
