@@ -34,5 +34,6 @@ node_modules
 # Bruno API client
 backend/API-Projet-CAL
 
-# Makefile
-Makefile
+# Prize images (mounted as a volume, see docker-compose.yml)
+frontend/static/prizes
+backend/data

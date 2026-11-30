@@ -4,7 +4,8 @@ FROM node:24-alpine
 RUN apk add --no-cache tzdata
 ENV TZ=Europe/Paris \
     NODE_ENV=production \
-    PRIZES_FILENAME=prizes.json
+    PRIZES_FILENAME=prizes.json \
+    REGISTRATIONS_FILENAME=data/registrations.db
 
 WORKDIR /app/backend
 
@@ -14,6 +15,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 # Code du serveur et données
 COPY backend/server.js backend/prizes.json ./
+
+# Dossier de la base des inscriptions, accessible en écriture par node (monté en volume)
+RUN mkdir -p data && chown node:node data
 
 # Frontend servi par Express depuis ../frontend
 COPY frontend/ /app/frontend/

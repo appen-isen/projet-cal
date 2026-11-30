@@ -67,9 +67,6 @@ go.work
 # *.iml
 # *.ipr
 
-# CMake
-cmake-build-*/
-
 # Mongo Explorer plugin
 .idea/**/mongoSettings.xml
 
@@ -140,3 +137,5 @@ npm-debug.log*
 
 .env
 prizes.json
+frontend/static/prizes/
+backend/data/

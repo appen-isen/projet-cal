@@ -6,12 +6,19 @@ services:
         container_name: calendrier-avent-isen
         ports:
             - "8080:8080"
+        # BDE_PASSWORD (and the other settings) come from backend/.env, which isn't copied into the image
+        env_file:
+            - ./backend/.env
         environment:
             - PRIZES_FILENAME=prizes.json
             - NODE_ENV=production
         volumes:
             # Mount prizes.json so you can update it without rebuilding (re-read on every request)
             - ./backend/prizes.json:/app/backend/prizes.json:ro
+            # Prize images, mounted as a folder so new images show up without rebuilding
+            - ./frontend/static/prizes:/app/frontend/static/prizes:ro
+            # Registrations database, kept when the container is rebuilt
+            - registrations:/app/backend/data
         healthcheck:
             test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
             interval: 30s
@@ -19,3 +26,6 @@ services:
             retries: 3
             start_period: 10s
         restart: unless-stopped
+
+volumes:
+    registrations:
