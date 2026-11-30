@@ -1,12 +1,12 @@
+# Local testing only: in production the app is deployed by Dokploy from the Dockerfile (HTTPS by Traefik)
 services:
     calendrier-avent:
         build:
             context: .
             dockerfile: Dockerfile
         container_name: calendrier-avent-isen
-        # No published port: only Caddy (same Docker network) can reach the server
-        expose:
-            - "8080"
+        ports:
+            - "127.0.0.1:8080:8080"
         # BDE_PASSWORD (and the other settings) come from backend/.env, which isn't copied into the image
         env_file:
             - ./backend/.env
@@ -29,25 +29,5 @@ services:
             start_period: 10s
         restart: unless-stopped
 
-    # HTTPS: Caddy gets and renews the Let's Encrypt certificate for DOMAIN by itself
-    caddy:
-        image: caddy:2-alpine
-        container_name: calendrier-avent-caddy
-        ports:
-            - "80:80"
-            - "443:443"
-            - "443:443/udp"
-        environment:
-            - DOMAIN=${DOMAIN:?Set DOMAIN in the .env file next to docker-compose.yml}
-        volumes:
-            - ./Caddyfile:/etc/caddy/Caddyfile:ro
-            - caddy_data:/data
-            - caddy_config:/config
-        depends_on:
-            - calendrier-avent
-        restart: unless-stopped
-
 volumes:
     registrations:
-    caddy_data:
-    caddy_config:
