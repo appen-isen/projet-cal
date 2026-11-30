@@ -37,3 +37,4 @@ backend/API-Projet-CAL
 # Prize images (mounted as a volume, see docker-compose.yml)
 frontend/static/prizes
 backend/data
+backend/config

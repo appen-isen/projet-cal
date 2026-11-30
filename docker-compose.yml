@@ -4,20 +4,22 @@ services:
             context: .
             dockerfile: Dockerfile
         container_name: calendrier-avent-isen
-        ports:
-            - "8080:8080"
+        # No published port: only Caddy (same Docker network) can reach the server
+        expose:
+            - "8080"
         # BDE_PASSWORD (and the other settings) come from backend/.env, which isn't copied into the image
         env_file:
             - ./backend/.env
         environment:
-            - PRIZES_FILENAME=prizes.json
+            - PORT=8080
+            - PRIZES_FILENAME=config/prizes.json
             - NODE_ENV=production
         volumes:
-            # Mount prizes.json so you can update it without rebuilding (re-read on every request)
-            - ./backend/prizes.json:/app/backend/prizes.json:ro
+            # Folder mount (not a single file): edits are seen even when the editor or git replaces prizes.json
+            - ./backend/config:/app/backend/config:ro
             # Prize images, mounted as a folder so new images show up without rebuilding
             - ./frontend/static/prizes:/app/frontend/static/prizes:ro
-            # Registrations database, kept when the container is rebuilt
+            # Registrations database, kept when the container is rebuilt (never use "docker compose down -v")
             - registrations:/app/backend/data
         healthcheck:
             test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
@@ -27,5 +29,25 @@ services:
             start_period: 10s
         restart: unless-stopped
 
+    # HTTPS: Caddy gets and renews the Let's Encrypt certificate for DOMAIN by itself
+    caddy:
+        image: caddy:2-alpine
+        container_name: calendrier-avent-caddy
+        ports:
+            - "80:80"
+            - "443:443"
+            - "443:443/udp"
+        environment:
+            - DOMAIN=${DOMAIN:?Set DOMAIN in the .env file next to docker-compose.yml}
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile:ro
+            - caddy_data:/data
+            - caddy_config:/config
+        depends_on:
+            - calendrier-avent
+        restart: unless-stopped
+
 volumes:
     registrations:
+    caddy_data:
+    caddy_config:

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Espace BDE · Calendrier de l'Avent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&icon_names=casino,download,lock&display=block"
+        rel="stylesheet">
+    <link rel="stylesheet" href="static/bde.css">
+    <link rel="icon" href="static/assets/favicon.png" type="image/x-icon">
+</head>
+
+<body>
+    <main class="bde">
+        <header>
+            <h1>Espace BDE</h1>
+            <p class="bde--subtitle">Calendrier de l'Avent</p>
+        </header>
+
+        <section class="bde--card">
+            <label class="bde--field">
+                <span class="bde--label">
+                    <span class="material-symbols-rounded" aria-hidden="true">lock</span>
+                    Mot de passe BDE
+                </span>
+                <input id="password" type="password" autocomplete="current-password" required>
+            </label>
+        </section>
+
+        <section class="bde--card">
+            <h2>Participants</h2>
+            <p>Télécharge la liste des inscrits d'un jour, avec le gagnant du tirage. Le fichier CSV s'ouvre avec Excel.</p>
+            <form id="export-form" class="bde--form">
+                <label class="bde--field">
+                    <span class="bde--label">Date</span>
+                    <input name="date" type="date" required>
+                </label>
+                <button type="submit">
+                    <span class="material-symbols-rounded" aria-hidden="true">download</span>
+                    Télécharger le CSV
+                </button>
+            </form>
+            <p class="bde--message" role="status" hidden></p>
+        </section>
+
+        <section class="bde--card">
+            <h2>Nouveau tirage</h2>
+            <p>Si le gagnant ne réclame pas son lot, tire un nouveau gagnant parmi les participants qui n'ont pas encore été tirés. Le nouveau nom s'affiche aussitôt sur le site.</p>
+            <form id="redraw-form" class="bde--form">
+                <label class="bde--field">
+                    <span class="bde--label">Date</span>
+                    <input name="date" type="date" required>
+                </label>
+                <button type="submit">
+                    <span class="material-symbols-rounded" aria-hidden="true">casino</span>
+                    Tirer un nouveau gagnant
+                </button>
+            </form>
+            <p class="bde--message" role="status" hidden></p>
+        </section>
+    </main>
+    <script src="static/bde.js"></script>
+</body>
+
+</html>

@@ -1,4 +1,8 @@
 const API_URL = "/api/available_prizes";
+const REGISTER_URL = "/api/registrations";
+const EMAIL_REGEX = /^[a-z0-9-]+(\.[a-z0-9-]+)+@isen-ouest\.yncrea\.fr$/; // Same check as the server
+const PROFILE_KEY = "calendrier.profile"; // { first_name, last_name, email } used to prefill the form
+const REGISTERED_KEY = "calendrier.registered"; // { "<year>-<month>-<day>": email } of the registrations done
 const WAKE_THRESHOLD = 30 * 1000; // A gap this long between two ticks means the device was asleep
 
 /* Calendar state ------------------------------ */
@@ -9,7 +13,7 @@ const WAKE_THRESHOLD = 30 * 1000; // A gap this long between two ticks means the
         opens_at,     // Day 1 at midnight (ISO)
         closes_at,    // Day after the last box at midnight (ISO)
         opened_days,  // Number of boxes whose day has started
-        prizes: [{ day, link? }]  // link only for the current day
+        prizes: [{ day, name, note?, image?, open, winner? }]  // open: true only during the prize's day, winner: past prizes only
     }
 */
 let calendar = null;
@@ -96,6 +100,133 @@ function updateStatus() {
     }
 }
 
+/* Local storage ------------------------------ */
+// Storage can be unavailable (disabled, private browsing...), the site must keep working without it
+function readStorage(key) {
+    try {
+        const value = JSON.parse(localStorage.getItem(key));
+        return value && typeof value === "object" ? value : {};
+    } catch {
+        return {};
+    }
+}
+
+function writeStorage(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+        // Nothing to do, the form just won't be prefilled next time
+    }
+}
+
+const registrationKey = (day) => `${calendar.year}-${calendar.month}-${day}`;
+
+function getLocalRegistration(day) {
+    const email = readStorage(REGISTERED_KEY)[registrationKey(day)];
+    return typeof email === "string" ? email : null;
+}
+
+function saveLocalRegistration(day, email) {
+    const registered = readStorage(REGISTERED_KEY);
+    registered[registrationKey(day)] = email;
+    writeStorage(REGISTERED_KEY, registered);
+}
+
+/* Registration form ------------------------------ */
+let registrationDay = null; // Day of the prize whose form is shown, null when hidden
+
+function showRegisterMessage(text, kind) {
+    const messageEl = document.querySelector("#register-message");
+    messageEl.textContent = text;
+    messageEl.dataset.kind = kind;
+    messageEl.hidden = false;
+}
+
+function hideRegisterMessage() {
+    const messageEl = document.querySelector("#register-message");
+    messageEl.hidden = true;
+    messageEl.textContent = "";
+}
+
+function showRegistration(day) {
+    const form = document.querySelector("#register-form");
+    registrationDay = day;
+    hideRegisterMessage();
+
+    if (day === null) {
+        form.hidden = true;
+        return;
+    }
+
+    // Already registered from this browser: no need to show the form again
+    const registeredEmail = getLocalRegistration(day);
+    if (registeredEmail) {
+        form.hidden = true;
+        showRegisterMessage(`Tu es inscrit(e) au tirage avec ${registeredEmail}.`, "success");
+        return;
+    }
+
+    const profile = readStorage(PROFILE_KEY);
+    for (const field of ["first_name", "last_name", "email"]) {
+        form.elements[field].value = typeof profile[field] === "string" ? profile[field] : "";
+    }
+    form.hidden = false;
+}
+
+async function submitRegistration(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const day = registrationDay;
+    if (day === null) return;
+
+    const data = {
+        first_name: form.elements.first_name.value.trim(),
+        last_name: form.elements.last_name.value.trim(),
+        email: form.elements.email.value.trim().toLowerCase(),
+    };
+
+    if (!EMAIL_REGEX.test(data.email)) {
+        showRegisterMessage("Utilise ton adresse mail ISEN (prenom.nom@isen-ouest.yncrea.fr).", "error");
+        form.elements.email.focus();
+        return;
+    }
+
+    const button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+    hideRegisterMessage();
+
+    try {
+        const response = await fetch(REGISTER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ day, ...data }),
+        });
+        const result = await response.json().catch(() => ({}));
+
+        // 409: this email was already registered (from another device for example)
+        if (response.ok || response.status === 409) {
+            writeStorage(PROFILE_KEY, data);
+            saveLocalRegistration(day, data.email);
+        }
+        if (registrationDay !== day) return; // Another box was opened meanwhile
+
+        if (response.ok || response.status === 409) {
+            form.hidden = true;
+            document.querySelector("#modal--text").textContent = "C'est le lot du jour !";
+            showRegisterMessage(response.ok
+                ? `C'est noté, tu participes au tirage avec ${data.email} !`
+                : `Tu étais déjà inscrit(e) au tirage avec ${data.email}.`, "success");
+        } else {
+            showRegisterMessage(result.error ?? "Une erreur est survenue, réessaie plus tard.", "error");
+        }
+    } catch (error) {
+        console.error("Erreur lors de l'inscription :", error);
+        if (registrationDay === day) showRegisterMessage("Impossible de contacter le serveur, vérifie ta connexion.", "error");
+    } finally {
+        button.disabled = false;
+    }
+}
+
 /* Init the DOM manipulation ------------------------------ */
 function boxDateLabel(day) {
     const month = new Date(calendar.year, calendar.month - 1, 1)
@@ -119,10 +250,25 @@ function initCalendar() {
             const day = parseInt(box.id.split("-")[1], 10);
             const prize = data.prizes.find(p => p.day === day);
 
-            if (prize?.link) {
-                openModal({ text: "Ouvre cette case en accédant au lien suivant :", link: prize.link });
+            if (prize?.open) {
+                openModal({
+                    title: prize.name,
+                    image: prize.image,
+                    text: getLocalRegistration(day)
+                        ? "C'est le lot du jour !"
+                        : "C'est le lot du jour ! Inscris-toi pour participer au tirage.",
+                    note: prize.note,
+                    registrationDay: day
+                });
             } else if (prize) {
-                openModal({ text: "Le tirage de ce lot a déjà été fait, il n'est plus disponible !" });
+                openModal({
+                    title: prize.name,
+                    image: prize.image,
+                    text: prize.winner
+                        ? `Le tirage a été fait, bravo à ${prize.winner} qui remporte ce lot !`
+                        : "Personne ne s'était inscrit pour ce lot.",
+                    note: prize.note
+                });
             } else if (day <= data.opened_days) {
                 openModal({
                     text: "Il n'y avait pas de lot dans cette case.",
@@ -142,28 +288,40 @@ function initCalendar() {
     modal.addEventListener("click", (event) => {
         if (event.target === modal) modal.close();
     });
+
+    // Hide the image instead of showing a broken icon if the file is missing
+    const imageEl = document.querySelector("#modal--image");
+    imageEl.addEventListener("error", () => { imageEl.hidden = true; });
+
+    document.querySelector("#register-form").addEventListener("submit", submitRegistration);
 }
 
 /* Display the native dialog of the page ------------------------------ */
-function openModal({ text, link = null, note = null }) {
+function openModal({ title = null, image = null, text, note = null, registrationDay = null }) {
     const modal = document.querySelector("#modal");
+    const titleEl = document.querySelector("#modal--title");
+    const imageEl = document.querySelector("#modal--image");
     const textEl = document.querySelector("#modal--text");
-    const linkEl = document.querySelector("#modal--link");
     const noteEl = document.querySelector("#modal--note");
+
+    titleEl.hidden = !title;
+    titleEl.textContent = title ?? "";
+
+    imageEl.hidden = !image;
+    if (image) {
+        imageEl.src = image;
+        imageEl.alt = title ?? "";
+    } else {
+        imageEl.removeAttribute("src");
+        imageEl.alt = "";
+    }
 
     textEl.textContent = text;
 
-    linkEl.hidden = !link;
-    if (link) {
-        linkEl.href = link;
-        linkEl.textContent = link;
-    } else {
-        linkEl.removeAttribute("href");
-        linkEl.textContent = "";
-    }
-
     noteEl.hidden = !note;
     noteEl.textContent = note ?? "";
+
+    showRegistration(registrationDay);
 
     if (!modal.open) modal.showModal();
 }

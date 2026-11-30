@@ -70,14 +70,34 @@
             <p>🎄 Site réalisé par <span class="highlight">Appen</span> pour le BDE de l'ISEN Nantes 🎄</p>
         </footer>
     </div>
-    <dialog id="modal" class="modal" closedby="any" aria-labelledby="modal--text">
+    <dialog id="modal" class="modal" closedby="any" aria-labelledby="modal--title modal--text">
         <div class="modal-content">
             <form method="dialog">
                 <button class="close" aria-label="Fermer">&times;</button>
             </form>
+            <h2 id="modal--title" hidden></h2>
+            <img id="modal--image" class="modal-image" alt="" hidden>
             <p id="modal--text"></p>
-            <a id="modal--link" target="_blank" rel="noopener" hidden></a>
             <p><small id="modal--note" hidden></small></p>
+            <form id="register-form" class="register-form" hidden>
+                <div class="register-form--names">
+                    <label>
+                        Prénom
+                        <input name="first_name" autocomplete="given-name" maxlength="60" required>
+                    </label>
+                    <label>
+                        Nom
+                        <input name="last_name" autocomplete="family-name" maxlength="60" required>
+                    </label>
+                </div>
+                <label>
+                    Adresse mail ISEN
+                    <input name="email" type="email" autocomplete="email" maxlength="120"
+                        placeholder="prenom.nom@isen-ouest.yncrea.fr" required>
+                </label>
+                <button type="submit" class="register-form--submit">Participer au tirage</button>
+            </form>
+            <p id="register-message" class="register-message" role="status" hidden></p>
         </div>
     </dialog>
     <script src="static/script.js"></script>

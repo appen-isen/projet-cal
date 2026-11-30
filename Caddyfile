@@ -1,0 +1,14 @@
+{$DOMAIN} {
+	# Compress HTML, CSS, JS and JSON
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy calendrier-avent:8080
+}

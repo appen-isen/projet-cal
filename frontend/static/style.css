@@ -17,6 +17,16 @@
 	box-sizing: border-box;
 }
 
+/* Shown when the page scrolls past the body (mobile keyboard, overscroll) */
+html {
+	background-color: var(--secondary-bg);
+}
+
+/* The page behind the open modal must not scroll */
+html:has(.modal[open]) {
+	overflow: hidden;
+}
+
 body {
 	margin: 0;
 	padding: 0;
@@ -226,7 +236,6 @@ h1 {
 		rgba(196, 30, 58, 0.9) 0%,
 		rgba(139, 0, 0, 0.9) 100%
 	);
-	backdrop-filter: blur(10px);
 	border: 2px solid rgba(212, 175, 55, 0.4);
 	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3),
 		inset 0 2px 8px rgba(255, 255, 255, 0.2),
@@ -386,13 +395,18 @@ h1 {
    =========================== */
 .modal {
 	margin: auto;
-	padding: 0;
+	/* Room for the content's shadow, which would be clipped by the scroll area */
+	padding: 16px;
 	border: none;
 	background: transparent;
 	color: inherit;
-	width: 90%;
-	max-width: 500px;
-	overflow: visible;
+	width: 100%;
+	max-width: 532px;
+	/* Scroll inside the modal when the screen isn't tall enough */
+	max-height: 100vh;
+	max-height: 100dvh;
+	overflow-y: auto;
+	overscroll-behavior: contain;
 }
 
 .modal::backdrop {
@@ -486,6 +500,115 @@ h1 {
 .modal-content a:hover {
 	color: var(--text-light);
 	border-bottom-color: var(--accent-gold);
+}
+
+.modal-content h2 {
+	padding: 0 30px; /* Keep the title clear of the close button */
+}
+
+.modal-image {
+	display: block;
+	width: 100%;
+	max-height: 260px;
+	object-fit: contain;
+	margin: 0 auto 20px;
+	border-radius: 16px;
+}
+
+.modal-image[hidden],
+.modal-content [hidden] {
+	display: none;
+}
+
+/* Registration form */
+.register-form {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin-top: 10px;
+	text-align: left;
+}
+
+.register-form--names {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 14px;
+}
+
+.register-form label {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font-family: "Poppins", sans-serif;
+	font-size: 0.9rem;
+	color: var(--accent-white);
+}
+
+.register-form input {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 10px 14px;
+	font-family: "Poppins", sans-serif;
+	font-size: 1rem;
+	color: var(--text-light);
+	background: rgba(10, 22, 40, 0.6);
+	border: 1px solid rgba(212, 175, 55, 0.3);
+	border-radius: 12px;
+	transition: border-color 0.3s;
+}
+
+.register-form input::placeholder {
+	color: rgba(255, 255, 255, 0.35);
+}
+
+.register-form input:focus {
+	outline: none;
+	border-color: var(--accent-gold);
+}
+
+.register-form--submit {
+	margin-top: 6px;
+	padding: 12px 20px;
+	font-family: "Poppins", sans-serif;
+	font-size: 1rem;
+	font-weight: 600;
+	color: var(--primary-bg);
+	background: var(--accent-gold);
+	border: none;
+	border-radius: 12px;
+	cursor: pointer;
+	transition: filter 0.3s, transform 0.3s;
+}
+
+.register-form--submit:hover {
+	filter: brightness(1.1);
+	transform: translateY(-1px);
+}
+
+.register-form--submit:disabled {
+	opacity: 0.6;
+	cursor: wait;
+	transform: none;
+}
+
+.modal-content .register-message {
+	margin: 16px 0 0;
+	font-size: 1rem;
+	font-weight: 400;
+}
+
+.modal-content .register-message[data-kind="success"] {
+	color: var(--accent-gold);
+}
+
+.modal-content .register-message[data-kind="error"] {
+	color: #ff8a8a;
+}
+
+@media (max-width: 500px) {
+	.register-form--names {
+		grid-template-columns: 1fr;
+	}
 }
 
 /* ===========================

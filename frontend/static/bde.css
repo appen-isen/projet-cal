@@ -1,0 +1,165 @@
+:root {
+	--primary-bg: #0a1628;
+	--secondary-bg: #1a2742;
+	--accent-gold: #d4af37;
+	--accent-white: #f8f9fa;
+	--text-light: #ffffff;
+}
+
+* {
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+}
+
+html {
+	background-color: var(--secondary-bg);
+}
+
+body {
+	min-height: 100vh;
+	display: flex;
+	justify-content: center;
+	padding: 40px 20px;
+	font-family: "Poppins", sans-serif;
+	color: var(--text-light);
+	background: linear-gradient(135deg, #0a1628 0%, #1a2742 50%, #2d3e5f 100%);
+}
+
+.bde {
+	width: 100%;
+	max-width: 540px;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+
+h1 {
+	font-family: "Playfair Display", serif;
+	font-size: clamp(2rem, 6vw, 3rem);
+	text-align: center;
+	color: var(--accent-gold);
+}
+
+.bde--subtitle {
+	text-align: center;
+	font-weight: 300;
+	color: var(--accent-white);
+	opacity: 0.7;
+}
+
+.bde--card {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 24px;
+	background: rgba(26, 39, 66, 0.85);
+	border: 2px solid rgba(212, 175, 55, 0.3);
+	border-radius: 20px;
+	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.bde--card h2 {
+	font-family: "Playfair Display", serif;
+	font-size: 1.4rem;
+	color: var(--accent-gold);
+}
+
+.bde--card p {
+	font-weight: 300;
+	line-height: 1.5;
+	color: var(--accent-white);
+}
+
+.bde--form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px;
+}
+
+.bde--field {
+	flex: 1;
+	min-width: 170px;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font-size: 0.9rem;
+	color: var(--accent-white);
+}
+
+.bde--label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+input {
+	width: 100%;
+	height: 46px;
+	padding: 0 14px;
+	font-family: "Poppins", sans-serif;
+	font-size: 1rem;
+	color: var(--text-light);
+	background: rgba(10, 22, 40, 0.6);
+	border: 1px solid rgba(212, 175, 55, 0.3);
+	border-radius: 12px;
+	color-scheme: dark;
+	transition: border-color 0.3s;
+}
+
+input:focus {
+	outline: none;
+	border-color: var(--accent-gold);
+}
+
+button {
+	height: 46px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 0 18px;
+	font-family: "Poppins", sans-serif;
+	font-size: 1rem;
+	font-weight: 600;
+	color: var(--primary-bg);
+	background: var(--accent-gold);
+	border: none;
+	border-radius: 12px;
+	cursor: pointer;
+	transition: filter 0.3s;
+}
+
+button:hover {
+	filter: brightness(1.1);
+}
+
+button:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}
+
+.material-symbols-rounded {
+	font-size: 20px;
+}
+
+.bde--message[hidden] {
+	display: none;
+}
+
+.bde--card .bde--message[data-kind="success"] {
+	color: var(--accent-gold);
+	font-weight: 400;
+}
+
+.bde--card .bde--message[data-kind="error"] {
+	color: #ff8a8a;
+	font-weight: 400;
+}
+
+@media (max-width: 500px) {
+	.bde--form button {
+		width: 100%;
+	}
+}
