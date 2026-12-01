@@ -3,7 +3,11 @@
 	--secondary-bg: #1a2742;
 	--accent-gold: #d4af37;
 	--accent-white: #f8f9fa;
+	--accent-red: #c41e3a;
+	--accent-green: #5cb85c;
+	--error: #ff8a8a;
 	--text-light: #ffffff;
+	--border: rgba(212, 175, 55, 0.3);
 }
 
 * {
@@ -26,23 +30,48 @@ body {
 	background: linear-gradient(135deg, #0a1628 0%, #1a2742 50%, #2d3e5f 100%);
 }
 
+[hidden] {
+	display: none !important;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.material-symbols-rounded {
+	font-size: 20px;
+}
+
+/* ===========================
+   LAYOUT
+   =========================== */
 .bde {
 	width: 100%;
-	max-width: 540px;
+	max-width: 960px;
 	display: flex;
 	flex-direction: column;
 	gap: 20px;
 }
 
+.bde--header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+}
+
 h1 {
 	font-family: "Playfair Display", serif;
 	font-size: clamp(2rem, 6vw, 3rem);
-	text-align: center;
 	color: var(--accent-gold);
 }
 
 .bde--subtitle {
-	text-align: center;
 	font-weight: 300;
 	color: var(--accent-white);
 	opacity: 0.7;
@@ -51,26 +80,29 @@ h1 {
 .bde--card {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: 16px;
 	padding: 24px;
 	background: rgba(26, 39, 66, 0.85);
-	border: 2px solid rgba(212, 175, 55, 0.3);
+	border: 2px solid var(--border);
 	border-radius: 20px;
 	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
-.bde--card h2 {
-	font-family: "Playfair Display", serif;
-	font-size: 1.4rem;
-	color: var(--accent-gold);
+.login {
+	width: 100%;
+	max-width: 480px;
+	align-self: center;
 }
 
-.bde--card p {
-	font-weight: 300;
-	line-height: 1.5;
-	color: var(--accent-white);
+.panel {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
 }
 
+/* ===========================
+   FORMS & BUTTONS
+   =========================== */
 .bde--form {
 	display: flex;
 	flex-wrap: wrap;
@@ -80,12 +112,17 @@ h1 {
 
 .bde--field {
 	flex: 1;
-	min-width: 170px;
+	min-width: 150px;
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
 	font-size: 0.9rem;
 	color: var(--accent-white);
+}
+
+.bde--field-wide {
+	flex: 2;
+	min-width: 240px;
 }
 
 .bde--label {
@@ -102,7 +139,7 @@ input {
 	font-size: 1rem;
 	color: var(--text-light);
 	background: rgba(10, 22, 40, 0.6);
-	border: 1px solid rgba(212, 175, 55, 0.3);
+	border: 1px solid var(--border);
 	border-radius: 12px;
 	color-scheme: dark;
 	transition: border-color 0.3s;
@@ -128,7 +165,7 @@ button {
 	border: none;
 	border-radius: 12px;
 	cursor: pointer;
-	transition: filter 0.3s;
+	transition: filter 0.3s, background-color 0.3s;
 }
 
 button:hover {
@@ -136,30 +173,314 @@ button:hover {
 }
 
 button:disabled {
-	opacity: 0.6;
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.button--ghost {
+	color: var(--accent-white);
+	background: transparent;
+	border: 1px solid var(--border);
+}
+
+.button--ghost:hover {
+	background: rgba(212, 175, 55, 0.12);
+}
+
+/* Small secondary action: icon only */
+.icon-button {
+	flex-shrink: 0;
+	width: 38px;
+	height: 38px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	color: var(--accent-white);
+	background: transparent;
+	border: none;
+	border-radius: 50%;
+	opacity: 0.7;
+	cursor: pointer;
+	transition: opacity 0.2s, background-color 0.2s;
+}
+
+.icon-button:hover {
+	opacity: 1;
+	background: rgba(255, 255, 255, 0.1);
+	filter: none;
+}
+
+/* Locked while an action is running */
+.panel[inert] {
 	cursor: wait;
+	opacity: 0.8;
 }
 
-.material-symbols-rounded {
-	font-size: 20px;
+.bde--message {
+	font-weight: 400;
+	line-height: 1.5;
 }
 
-.bde--message[hidden] {
-	display: none;
-}
-
-.bde--card .bde--message[data-kind="success"] {
+.bde--message[data-kind="success"] {
 	color: var(--accent-gold);
-	font-weight: 400;
 }
 
-.bde--card .bde--message[data-kind="error"] {
-	color: #ff8a8a;
-	font-weight: 400;
+.bde--message[data-kind="error"] {
+	color: var(--error);
 }
 
-@media (max-width: 500px) {
-	.bde--form button {
+/* ===========================
+   DAYS LIST
+   =========================== */
+.days {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.day {
+	height: auto;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	padding: 8px 14px;
+	color: var(--accent-white);
+	background: rgba(26, 39, 66, 0.85);
+	border: 2px solid transparent;
+	border-left: 4px solid var(--state-color);
+}
+
+.day[aria-current="true"] {
+	border-color: var(--accent-gold);
+	border-left-color: var(--state-color);
+	background: rgba(212, 175, 55, 0.15);
+}
+
+.day--date {
+	font-size: 0.95rem;
+	text-transform: capitalize;
+}
+
+.day--info {
+	font-size: 0.75rem;
+	font-weight: 300;
+	opacity: 0.8;
+}
+
+/* Color of each draw state (days list & badge) */
+[data-state="upcoming"] { --state-color: rgba(248, 249, 250, 0.35); }
+[data-state="open"] { --state-color: var(--accent-green); }
+[data-state="pending"] { --state-color: #f0ad4e; }
+[data-state="done"] { --state-color: var(--accent-gold); }
+
+/* ===========================
+   DRAW DETAILS
+   =========================== */
+.draw--header {
+	display: flex;
+	align-items: flex-start;
+	gap: 16px;
+}
+
+.draw--image {
+	width: 84px;
+	height: 84px;
+	object-fit: contain;
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.08);
+}
+
+.draw--title {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.draw--date {
+	font-size: 0.85rem;
+	font-weight: 300;
+	text-transform: capitalize;
+	opacity: 0.8;
+}
+
+.draw--title h2 {
+	font-family: "Playfair Display", serif;
+	font-size: 1.5rem;
+	color: var(--accent-gold);
+}
+
+.draw--meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	font-size: 0.9rem;
+	font-weight: 300;
+}
+
+.badge {
+	padding: 2px 10px;
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--primary-bg);
+	background: var(--state-color);
+	border-radius: 999px;
+}
+
+.draw--winner {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 16px;
+	font-weight: 600;
+	border: 1px dashed var(--border);
+	border-radius: 12px;
+	opacity: 0.7;
+}
+
+.draw--winner[data-has-winner="true"] {
+	color: var(--accent-gold);
+	background: rgba(212, 175, 55, 0.12);
+	border-style: solid;
+	border-color: var(--accent-gold);
+	opacity: 1;
+}
+
+.draw--actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.add-form {
+	padding-top: 16px;
+	border-top: 1px solid var(--border);
+}
+
+/* ===========================
+   PARTICIPANTS TABLE
+   =========================== */
+.table-wrapper {
+	overflow-x: auto;
+}
+
+.participants {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.9rem;
+}
+
+.participants th {
+	padding: 8px 10px;
+	font-weight: 600;
+	text-align: left;
+	color: var(--accent-gold);
+	border-bottom: 1px solid var(--border);
+}
+
+.participants td {
+	padding: 6px 10px;
+	font-weight: 300;
+	white-space: nowrap;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.participants td:first-child {
+	opacity: 0.7;
+}
+
+.participants td:last-child {
+	width: 1%;
+	text-align: right;
+}
+
+.participants--winner td {
+	font-weight: 600;
+	color: var(--accent-gold);
+	background: rgba(212, 175, 55, 0.15);
+}
+
+.participants--winner td:first-child {
+	opacity: 1;
+	border-left: 4px solid var(--accent-gold);
+}
+
+.empty {
+	padding: 16px 0;
+	font-weight: 300;
+	text-align: center;
+	opacity: 0.7;
+}
+
+/* ===========================
+   PARTICIPANT MENU (⋮)
+   =========================== */
+.row-menu {
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	min-width: 220px;
+	padding: 6px;
+	background: var(--secondary-bg);
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.row-menu:popover-open {
+	display: flex;
+	flex-direction: column;
+}
+
+.row-menu button {
+	height: 40px;
+	justify-content: flex-start;
+	padding: 0 12px;
+	font-size: 0.9rem;
+	font-weight: 400;
+	color: var(--accent-white);
+	background: transparent;
+	border-radius: 8px;
+}
+
+.row-menu button:hover {
+	background: rgba(255, 255, 255, 0.1);
+	filter: none;
+}
+
+.row-menu .row-menu--danger {
+	color: var(--error);
+}
+
+/* ===========================
+   SMALL SCREENS
+   =========================== */
+@media (max-width: 600px) {
+	body {
+		padding: 24px 12px;
+	}
+
+	.bde--card {
+		padding: 18px;
+	}
+
+	.logout--label {
+		display: none;
+	}
+
+	#logout {
+		padding: 0 12px;
+	}
+
+	.bde--form button,
+	.draw--actions button {
 		width: 100%;
+	}
+
+	.draw--image {
+		width: 64px;
+		height: 64px;
 	}
 }

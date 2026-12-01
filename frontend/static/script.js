@@ -3,31 +3,26 @@ const REGISTER_URL = "/api/registrations";
 const EMAIL_REGEX = /^[a-z0-9-]+(\.[a-z0-9-]+)+@isen-ouest\.yncrea\.fr$/; // Same check as the server
 const PROFILE_KEY = "calendrier.profile"; // { first_name, last_name, email } used to prefill the form
 const REGISTERED_KEY = "calendrier.registered"; // { "<year>-<month>-<day>": email } of the registrations done
-const WAKE_THRESHOLD = 30 * 1000; // A gap this long between two ticks means the device was asleep
 
 /* Calendar state ------------------------------ */
 /*
+    Loaded once with the page (reload the page to get fresh data):
     calendar = {
         year, month,
         now,          // Server time (ISO) when the data was fetched
         opens_at,     // Day 1 at midnight (ISO)
         closes_at,    // Day after the last box at midnight (ISO)
         opened_days,  // Number of boxes whose day has started
-        prizes: [{ day, name, note?, image?, open, closes_at?, winner? }]
-        // open: registrations open, closes_at: end of registrations (open prize only), winner: once closed
+        prizes: [{ day, name, note?, image?, open, winner }]
+        // open: registrations open, winner: "First Last" once chosen by the BDE, null otherwise
     }
 */
 let calendar = null;
 let calendarPromise = null;
-let fetchedDay = null; // Day of the last refresh (set when the request starts, so it's sent only once per day)
 let clockOffset = 0; // Server time - client time, so the countdown doesn't rely on the user's clock
 
 function serverNow() {
     return Date.now() + clockOffset;
-}
-
-function currentDay() {
-    return new Date(serverNow()).toDateString();
 }
 
 /* Fetch data from the API ------------------------------ */
@@ -42,34 +37,21 @@ async function fetchCalendar() {
         const data = await response.json();
         calendar = data;
         clockOffset = Date.parse(data.now) - Date.now();
-        fetchedDay = currentDay();
         document.querySelector("#year").textContent = data.year;
         updateStatus();
         return data;
     } catch (error) {
         console.error("Erreur lors de l'appel API :", error);
-        return calendar; // Keep the previous data if a refresh fails (null on first load)
+        return null;
     }
 }
 
-// Return cached data (fetched on page load), retrying only if the last fetch failed
+// Return cached data (fetched on page load), retrying only if the fetch failed
 function getCalendar() {
     if (!calendarPromise || !calendar) {
         calendarPromise = fetchCalendar();
     }
     return calendarPromise;
-}
-
-// Refetch when a new day has started (new box) or when the open prize's registrations have closed (winner)
-function refreshIfOutdated() {
-    if (!calendar) return;
-
-    const today = currentDay();
-    const registrationsClosed = calendar.prizes.some(prize => prize.open && Date.parse(prize.closes_at) <= serverNow());
-    if (today === fetchedDay && !registrationsClosed) return;
-
-    fetchedDay = today;
-    calendarPromise = fetchCalendar();
 }
 
 /* Countdown before day 1 & message after the last day ------------------------------ */
@@ -214,10 +196,7 @@ async function submitRegistration(event) {
 
         if (response.ok || response.status === 409) {
             form.hidden = true;
-            const prize = calendar.prizes.find(p => p.day === day);
-            document.querySelector("#modal--text").textContent = prize?.closes_at
-                ? `C'est le lot du jour ! Tirage au sort à ${closingLabel(prize)}.`
-                : "C'est le lot du jour !";
+            document.querySelector("#modal--text").textContent = openPrizeText(day);
             showRegisterMessage(response.ok
                 ? `C'est noté, tu participes au tirage avec ${data.email} !`
                 : `Tu étais déjà inscrit(e) au tirage avec ${data.email}.`, "success");
@@ -233,9 +212,10 @@ async function submitRegistration(event) {
 }
 
 /* Init the DOM manipulation ------------------------------ */
-// "19 h", in French time whatever the device's time zone
-function closingLabel(prize) {
-    return new Date(prize.closes_at).toLocaleTimeString("fr-FR", { hour: "numeric", timeZone: "Europe/Paris" });
+function openPrizeText(day) {
+    return getLocalRegistration(day)
+        ? "C'est le lot du jour ! Le gagnant sera tiré au sort parmi les participants."
+        : "C'est le lot du jour ! Inscris-toi au plus vite pour participer au tirage.";
 }
 
 function boxDateLabel(day) {
@@ -264,9 +244,7 @@ function initCalendar() {
                 openModal({
                     title: prize.name,
                     image: prize.image,
-                    text: getLocalRegistration(day)
-                        ? `C'est le lot du jour ! Tirage au sort à ${closingLabel(prize)}.`
-                        : `C'est le lot du jour ! Inscris-toi avant ${closingLabel(prize)} pour participer au tirage.`,
+                    text: openPrizeText(day),
                     note: prize.note,
                     registrationDay: day
                 });
@@ -276,7 +254,7 @@ function initCalendar() {
                     image: prize.image,
                     text: prize.winner
                         ? `Le tirage a été fait, bravo à ${prize.winner} qui remporte ce lot !`
-                        : "Personne ne s'était inscrit pour ce lot.",
+                        : "Le tirage au sort aura lieu prochainement.",
                     note: prize.note
                 });
             } else if (day <= data.opened_days) {
@@ -344,24 +322,8 @@ function main() {
     initCalendar();
     getCalendar();
 
-    // Countdown tick, also detects the device waking up from sleep (timers are paused meanwhile)
-    let lastTick = Date.now();
-    setInterval(() => {
-        if (Date.now() - lastTick > WAKE_THRESHOLD) refreshIfOutdated();
-        lastTick = Date.now();
-        updateStatus();
-    }, 1000);
-
-    // Every minute, check that the cached data is still up to date
-    setInterval(refreshIfOutdated, 60 * 1000);
-
-    // Tab shown again, or page restored from the browser's back/forward cache
-    document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") refreshIfOutdated();
-    });
-    window.addEventListener("pageshow", (event) => {
-        if (event.persisted) refreshIfOutdated();
-    });
+    // Countdown before day 1 (the data itself is only loaded once, reloading the page refreshes it)
+    setInterval(updateStatus, 1000);
 }
 
 // The script is loaded at the end of <body>, the DOM is already available

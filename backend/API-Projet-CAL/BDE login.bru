@@ -1,0 +1,17 @@
+meta {
+  name: BDE login
+  type: http
+  seq: 4
+}
+
+post {
+  url: http://localhost:8080/api/bde/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "password": "change-me"
+  }
+}

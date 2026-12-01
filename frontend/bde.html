@@ -12,7 +12,7 @@
         href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap"
         rel="stylesheet">
     <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&icon_names=casino,download,lock&display=block"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&icon_names=casino,close,delete,download,emoji_events,lock,logout,more_vert,person_add&display=block"
         rel="stylesheet">
     <link rel="stylesheet" href="static/bde.css">
     <link rel="icon" href="static/assets/favicon.png" type="image/x-icon">
@@ -20,53 +20,123 @@
 
 <body>
     <main class="bde">
-        <header>
-            <h1>Espace BDE</h1>
-            <p class="bde--subtitle">Calendrier de l'Avent</p>
+        <header class="bde--header">
+            <div>
+                <h1>Espace BDE</h1>
+                <p class="bde--subtitle">Calendrier de l'Avent</p>
+            </div>
+            <button id="logout" class="button--ghost" aria-label="Se déconnecter" hidden>
+                <span class="material-symbols-rounded" aria-hidden="true">logout</span>
+                <span class="logout--label">Se déconnecter</span>
+            </button>
         </header>
 
-        <section class="bde--card">
-            <label class="bde--field">
-                <span class="bde--label">
-                    <span class="material-symbols-rounded" aria-hidden="true">lock</span>
-                    Mot de passe BDE
-                </span>
-                <input id="password" type="password" autocomplete="current-password" required>
-            </label>
-        </section>
-
-        <section class="bde--card">
-            <h2>Participants</h2>
-            <p>Télécharge la liste des inscrits d'un jour, avec le gagnant du tirage. Le fichier CSV s'ouvre avec Excel.</p>
-            <form id="export-form" class="bde--form">
+        <!-- Shown until logged in -->
+        <section id="login" class="bde--card login" hidden>
+            <form id="login-form" class="bde--form">
                 <label class="bde--field">
-                    <span class="bde--label">Date</span>
-                    <input name="date" type="date" required>
+                    <span class="bde--label">
+                        <span class="material-symbols-rounded" aria-hidden="true">lock</span>
+                        Mot de passe BDE
+                    </span>
+                    <input name="password" type="password" autocomplete="current-password" required>
                 </label>
-                <button type="submit">
-                    <span class="material-symbols-rounded" aria-hidden="true">download</span>
-                    Télécharger le CSV
-                </button>
+                <button type="submit">Se connecter</button>
             </form>
             <p class="bde--message" role="status" hidden></p>
         </section>
 
-        <section class="bde--card">
-            <h2>Nouveau tirage</h2>
-            <p>Si le gagnant ne réclame pas son lot, tire un nouveau gagnant parmi les participants qui n'ont pas encore été tirés. Le nouveau nom s'affiche aussitôt sur le site.</p>
-            <form id="redraw-form" class="bde--form">
-                <label class="bde--field">
-                    <span class="bde--label">Date</span>
-                    <input name="date" type="date" required>
-                </label>
-                <button type="submit">
-                    <span class="material-symbols-rounded" aria-hidden="true">casino</span>
-                    Tirer un nouveau gagnant
-                </button>
-            </form>
-            <p class="bde--message" role="status" hidden></p>
-        </section>
+        <!-- Shown once logged in -->
+        <div id="panel" class="panel" hidden>
+            <nav id="days" class="days" aria-label="Jours du calendrier"></nav>
+
+            <section id="draw" class="bde--card draw" hidden>
+                <div class="draw--header">
+                    <img id="draw-image" class="draw--image" alt="" hidden>
+                    <div class="draw--title">
+                        <p id="draw-date" class="draw--date"></p>
+                        <h2 id="draw-name"></h2>
+                        <p class="draw--meta">
+                            <span id="draw-state" class="badge"></span>
+                            <span id="draw-count"></span>
+                        </p>
+                    </div>
+                    <a id="draw-csv" class="icon-button" title="Télécharger la liste (CSV)"
+                        aria-label="Télécharger la liste des participants (CSV)" download>
+                        <span class="material-symbols-rounded" aria-hidden="true">download</span>
+                    </a>
+                </div>
+
+                <div class="draw--winner">
+                    <span class="material-symbols-rounded" aria-hidden="true">emoji_events</span>
+                    <span id="draw-winner"></span>
+                </div>
+
+                <div class="draw--actions">
+                    <button id="draw-button">
+                        <span class="material-symbols-rounded" aria-hidden="true">casino</span>
+                        <span id="draw-button-label">Tirer au sort</span>
+                    </button>
+                    <button id="clear-winner" class="button--ghost">
+                        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+                        Retirer le gagnant
+                    </button>
+                </div>
+
+                <p id="draw-message" class="bde--message" role="status" hidden></p>
+
+                <form id="add-form" class="bde--form add-form">
+                    <label class="bde--field">
+                        <span class="bde--label">Prénom</span>
+                        <input name="first_name" maxlength="60" required>
+                    </label>
+                    <label class="bde--field">
+                        <span class="bde--label">Nom</span>
+                        <input name="last_name" maxlength="60" required>
+                    </label>
+                    <label class="bde--field bde--field-wide">
+                        <span class="bde--label">Adresse mail ISEN</span>
+                        <input name="email" type="email" maxlength="120" placeholder="prenom.nom@isen-ouest.yncrea.fr"
+                            required>
+                    </label>
+                    <button type="submit">
+                        <span class="material-symbols-rounded" aria-hidden="true">person_add</span>
+                        Ajouter
+                    </button>
+                </form>
+
+                <div class="table-wrapper">
+                    <table class="participants">
+                        <thead>
+                            <tr>
+                                <th scope="col">N°</th>
+                                <th scope="col">Nom</th>
+                                <th scope="col">Prénom</th>
+                                <th scope="col">Email</th>
+                                <th scope="col">Inscription</th>
+                                <th scope="col"><span class="visually-hidden">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="participants"></tbody>
+                    </table>
+                    <p id="no-participants" class="empty" hidden>Aucun participant pour le moment.</p>
+                </div>
+            </section>
+        </div>
     </main>
+
+    <!-- Actions menu of a participant (opened by the ⋮ button of its row) -->
+    <div id="row-menu" class="row-menu" popover>
+        <button data-action="winner">
+            <span class="material-symbols-rounded" aria-hidden="true">emoji_events</span>
+            <span class="row-menu--winner-label">Définir comme gagnant</span>
+        </button>
+        <button data-action="delete" class="row-menu--danger">
+            <span class="material-symbols-rounded" aria-hidden="true">delete</span>
+            Supprimer
+        </button>
+    </div>
+
     <script src="static/bde.js"></script>
 </body>
 
