@@ -291,102 +291,46 @@ h1 {
 	border-color: var(--accent-gold);
 }
 
-/* Grid positioning - Mobile-first asymmetric layout */
-.box-1 {
-	grid-column: 1 / span 1;
-	grid-row: 1 / span 1;
+/* Grid positioning - Mobile-first asymmetric layout (each box is placed by its "dN" area) */
+.grid {
+	grid-template-areas:
+		"d1  d2  d3  d3"
+		"d4  d5  d6  d7"
+		"d8  d5  d9  d9"
+		"d10 d10 d11 d12"
+		"d13 d14 d15 d12"
+		"d16 d17 d18 d19"
+		"d20 d21 d22 d23"
+		"d24 d24 d24 d24"
+		"d24 d24 d24 d24";
 }
-.box-2 {
-	grid-column: 2 / span 1;
-	grid-row: 1 / span 1;
-}
-.box-3 {
-	grid-column: 3 / span 2;
-	grid-row: 1 / span 1;
-}
-.box-4 {
-	grid-column: 1 / span 1;
-	grid-row: 2 / span 1;
-}
-.box-5 {
-	grid-column: 2 / span 1;
-	grid-row: 2 / span 2;
-}
-.box-6 {
-	grid-column: 3 / span 1;
-	grid-row: 2 / span 1;
-}
-.box-7 {
-	grid-column: 4 / span 1;
-	grid-row: 2 / span 1;
-}
-.box-8 {
-	grid-column: 1 / span 1;
-	grid-row: 3 / span 1;
-}
-.box-9 {
-	grid-column: 3 / span 2;
-	grid-row: 3 / span 1;
-}
-.box-10 {
-	grid-column: 1 / span 2;
-	grid-row: 4 / span 1;
-}
-.box-11 {
-	grid-column: 3 / span 1;
-	grid-row: 4 / span 1;
-}
-.box-12 {
-	grid-column: 4 / span 1;
-	grid-row: 4 / span 2;
-}
-.box-13 {
-	grid-column: 1 / span 1;
-	grid-row: 5 / span 1;
-}
-.box-14 {
-	grid-column: 2 / span 1;
-	grid-row: 5 / span 1;
-}
-.box-15 {
-	grid-column: 3 / span 1;
-	grid-row: 5 / span 1;
-}
-.box-16 {
-	grid-column: 1 / span 1;
-	grid-row: 6 / span 1;
-}
-.box-17 {
-	grid-column: 2 / span 1;
-	grid-row: 6 / span 1;
-}
-.box-18 {
-	grid-column: 3 / span 1;
-	grid-row: 6 / span 1;
-}
-.box-19 {
-	grid-column: 4 / span 1;
-	grid-row: 6 / span 1;
-}
-.box-20 {
-	grid-column: 1 / span 1;
-	grid-row: 7 / span 1;
-}
-.box-21 {
-	grid-column: 2 / span 1;
-	grid-row: 7 / span 1;
-}
-.box-22 {
-	grid-column: 3 / span 1;
-	grid-row: 7 / span 1;
-}
-.box-23 {
-	grid-column: 4 / span 1;
-	grid-row: 7 / span 1;
-}
+
+.box-1 { grid-area: d1; }
+.box-2 { grid-area: d2; }
+.box-3 { grid-area: d3; }
+.box-4 { grid-area: d4; }
+.box-5 { grid-area: d5; }
+.box-6 { grid-area: d6; }
+.box-7 { grid-area: d7; }
+.box-8 { grid-area: d8; }
+.box-9 { grid-area: d9; }
+.box-10 { grid-area: d10; }
+.box-11 { grid-area: d11; }
+.box-12 { grid-area: d12; }
+.box-13 { grid-area: d13; }
+.box-14 { grid-area: d14; }
+.box-15 { grid-area: d15; }
+.box-16 { grid-area: d16; }
+.box-17 { grid-area: d17; }
+.box-18 { grid-area: d18; }
+.box-19 { grid-area: d19; }
+.box-20 { grid-area: d20; }
+.box-21 { grid-area: d21; }
+.box-22 { grid-area: d22; }
+.box-23 { grid-area: d23; }
+.box-24 { grid-area: d24; }
+
 .box-24 {
-	grid-column: 1 / span 4;
-	grid-row: 8 / span 2;
 	font-size: 3.5rem;
 }
 
@@ -732,103 +676,19 @@ h1 {
 		max-width: 100%;
 	}
 
-	/* Nouvelle disposition pour grille 3 colonnes sur mobile */
-	.box-1 {
-		grid-column: 1 / span 1;
-		grid-row: 1 / span 1;
-	}
-	.box-2 {
-		grid-column: 2 / span 1;
-		grid-row: 1 / span 1;
-	}
-	.box-3 {
-		grid-column: 3 / span 1;
-		grid-row: 1 / span 2;
-	}
-	.box-4 {
-		grid-column: 1 / span 1;
-		grid-row: 2 / span 1;
-	}
-	.box-5 {
-		grid-column: 2 / span 1;
-		grid-row: 2 / span 1;
-	}
-	.box-6 {
-		grid-column: 1 / span 2;
-		grid-row: 3 / span 1;
-	}
-	.box-7 {
-		grid-column: 3 / span 1;
-		grid-row: 3 / span 1;
-	}
-	.box-8 {
-		grid-column: 1 / span 1;
-		grid-row: 4 / span 1;
-	}
-	.box-9 {
-		grid-column: 2 / span 1;
-		grid-row: 4 / span 2;
-	}
-	.box-10 {
-		grid-column: 3 / span 1;
-		grid-row: 4 / span 1;
-	}
-	.box-11 {
-		grid-column: 1 / span 1;
-		grid-row: 5 / span 1;
-	}
-	.box-12 {
-		grid-column: 3 / span 1;
-		grid-row: 5 / span 1;
-	}
-	.box-13 {
-		grid-column: 1 / span 1;
-		grid-row: 6 / span 1;
-	}
-	.box-14 {
-		grid-column: 2 / span 2;
-		grid-row: 6 / span 1;
-	}
-	.box-15 {
-		grid-column: 1 / span 1;
-		grid-row: 7 / span 1;
-	}
-	.box-16 {
-		grid-column: 2 / span 1;
-		grid-row: 7 / span 1;
-	}
-	.box-17 {
-		grid-column: 3 / span 1;
-		grid-row: 7 / span 1;
-	}
-	.box-18 {
-		grid-column: 1 / span 1;
-		grid-row: 8 / span 1;
-	}
-	.box-19 {
-		grid-column: 2 / span 1;
-		grid-row: 8 / span 1;
-	}
-	.box-20 {
-		grid-column: 3 / span 1;
-		grid-row: 8 / span 1;
-	}
-	.box-21 {
-		grid-column: 1 / span 1;
-		grid-row: 9 / span 1;
-	}
-	.box-22 {
-		grid-column: 2 / span 1;
-		grid-row: 9 / span 1;
-	}
-	.box-23 {
-		grid-column: 3 / span 1;
-		grid-row: 9 / span 1;
-	}
-	.box-24 {
-		grid-column: 1 / span 3;
-		grid-row: 10 / span 1;
-		font-size: 2.5rem;
+	/* Mobile: 3 columns */
+	.grid {
+		grid-template-areas:
+			"d1  d2  d3"
+			"d4  d5  d3"
+			"d6  d6  d7"
+			"d8  d9  d10"
+			"d11 d9  d12"
+			"d13 d14 d14"
+			"d15 d16 d17"
+			"d18 d19 d20"
+			"d21 d22 d23"
+			"d24 d24 d24";
 	}
 
 	.box {
@@ -918,103 +778,14 @@ h1 {
 		gap: 15px;
 	}
 
-	/* Disposition optimisée pour grands écrans - pas de ligne vide */
-	.box-1 {
-		grid-column: 1 / span 1;
-		grid-row: 1 / span 1;
-	}
-	.box-2 {
-		grid-column: 2 / span 1;
-		grid-row: 1 / span 1;
-	}
-	.box-3 {
-		grid-column: 3 / span 2;
-		grid-row: 1 / span 1;
-	}
-	.box-4 {
-		grid-column: 5 / span 1;
-		grid-row: 1 / span 1;
-	}
-	.box-5 {
-		grid-column: 6 / span 1;
-		grid-row: 1 / span 2;
-	}
-	.box-6 {
-		grid-column: 1 / span 1;
-		grid-row: 2 / span 1;
-	}
-	.box-7 {
-		grid-column: 2 / span 1;
-		grid-row: 2 / span 1;
-	}
-	.box-8 {
-		grid-column: 3 / span 1;
-		grid-row: 2 / span 1;
-	}
-	.box-9 {
-		grid-column: 4 / span 1;
-		grid-row: 2 / span 1;
-	}
-	.box-10 {
-		grid-column: 5 / span 1;
-		grid-row: 2 / span 1;
-	}
-	.box-11 {
-		grid-column: 1 / span 2;
-		grid-row: 3 / span 1;
-	}
-	.box-12 {
-		grid-column: 3 / span 1;
-		grid-row: 3 / span 2;
-	}
-	.box-13 {
-		grid-column: 4 / span 1;
-		grid-row: 3 / span 1;
-	}
-	.box-14 {
-		grid-column: 5 / span 2;
-		grid-row: 3 / span 1;
-	}
-	.box-15 {
-		grid-column: 1 / span 1;
-		grid-row: 4 / span 1;
-	}
-	.box-16 {
-		grid-column: 2 / span 1;
-		grid-row: 4 / span 1;
-	}
-	.box-17 {
-		grid-column: 4 / span 1;
-		grid-row: 4 / span 1;
-	}
-	.box-18 {
-		grid-column: 5 / span 1;
-		grid-row: 4 / span 1;
-	}
-	.box-19 {
-		grid-column: 6 / span 1;
-		grid-row: 4 / span 1;
-	}
-	.box-20 {
-		grid-column: 1 / span 1;
-		grid-row: 5 / span 1;
-	}
-	.box-21 {
-		grid-column: 2 / span 1;
-		grid-row: 5 / span 1;
-	}
-	.box-22 {
-		grid-column: 3 / span 1;
-		grid-row: 5 / span 1;
-	}
-	.box-23 {
-		grid-column: 4 / span 1;
-		grid-row: 5 / span 1;
-	}
-	.box-24 {
-		grid-column: 5 / span 2;
-		grid-row: 5 / span 1;
-		font-size: 4.5rem;
+	/* Large screens: 6 columns, no empty row */
+	.grid {
+		grid-template-areas:
+			"d1  d2  d3  d3  d4  d5"
+			"d6  d7  d8  d9  d10 d5"
+			"d11 d11 d12 d13 d14 d14"
+			"d15 d16 d12 d17 d18 d19"
+			"d20 d21 d22 d23 d24 d24";
 	}
 
 	.box {

@@ -19,6 +19,7 @@ if (!Number.isInteger(CLOSING_HOUR) || CLOSING_HOUR < 1 || CLOSING_HOUR > 24) {
     console.error(`CLOSING_HOUR must be an integer between 1 and 24 (24 = midnight)`);
     process.exit(1);
 }
+const dayStart = (year, month, day) => new Date(year, month - 1, day);
 const closingTime = (year, month, day) => new Date(year, month - 1, day, CLOSING_HOUR);
 
 if (!process.env.PRIZES_FILENAME) {
@@ -52,6 +53,12 @@ if (process.env.FAKE_NOW && process.env.NODE_ENV !== "production") {
 }
 const serverNow = () => new Date(Date.now() + clockOffset);
 
+// "upcoming" before the prize's day, "open" from midnight to CLOSING_HOUR, "closed" afterwards (winner drawn)
+function prizeState(year, month, day, now = serverNow()) {
+    if (now < dayStart(year, month, day)) return "upcoming";
+    return now < closingTime(year, month, day) ? "open" : "closed";
+}
+
 /*  Loading & validating the prizes  ------------------------------ */
 function validatePrizes(data) {
     if (!Number.isInteger(data?.year)) throw new Error(`"year" must be an integer`);
@@ -72,12 +79,22 @@ function validatePrizes(data) {
     });
 }
 
-// Read on every request so prizes.json can be edited without restarting the server
 async function loadPrizes() {
-    const prizes_content = await fs.readFile(PRIZES_PATH, "utf8");
-    const prizes_data = JSON.parse(prizes_content);
-    validatePrizes(prizes_data);
-    return prizes_data;
+    const data = JSON.parse(await fs.readFile(PRIZES_PATH, "utf8"));
+    validatePrizes(data);
+    return data;
+}
+
+// Middleware: req.calendar = { year, month, prizes }
+// Read on every request so prizes.json can be edited without restarting the server
+async function withPrizes(req, res, next) {
+    try {
+        req.calendar = await loadPrizes();
+    } catch (err) {
+        console.error(`Error loading ${PRIZES_PATH}: ${err.message}`);
+        return res.status(500).json({ error: "Impossible de charger les lots, réessaie plus tard." });
+    }
+    next();
 }
 
 /*  Route for getting current and old prizes  ------------------------------ */
@@ -93,34 +110,24 @@ async function loadPrizes() {
         // open: registrations open (from midnight to CLOSING_HOUR), closes_at: only while open, winner: once closed
     }
 */
-async function getAvailablePrizes(_, res) {
-    let prizes_data;
-    try {
-        prizes_data = await loadPrizes();
-    } catch (err) {
-        console.error(`Error loading ${PRIZES_PATH}: ${err.message}`);
-        return res.status(500).json({ error: "Unable to load prizes" });
-    }
-
+function getAvailablePrizes(req, res) {
     const now = serverNow();
-    const { year, month } = prizes_data;
-    const dayStart = (day) => new Date(year, month - 1, day);
+    const { year, month } = req.calendar;
 
-    let opened_days = 0;
-    while (opened_days < LAST_DAY && dayStart(opened_days + 1) <= now) opened_days++;
+    let openedDays = 0;
+    while (openedDays < LAST_DAY && prizeState(year, month, openedDays + 1, now) !== "upcoming") openedDays++;
 
-    const prizes = prizes_data.prizes
-        .filter(prize => prize.day <= opened_days)
+    const prizes = req.calendar.prizes
+        .filter(prize => prize.day <= openedDays)
         .map(({ day, name, note, image }) => {
-            const closesAt = closingTime(year, month, day);
-            const open = now < closesAt;
+            const open = prizeState(year, month, day, now) === "open";
             return {
                 day,
                 name,
                 note,
                 image,
                 open,
-                closes_at: open ? closesAt.toISOString() : undefined,
+                closes_at: open ? closingTime(year, month, day).toISOString() : undefined,
                 // Past prizes only: "First Last", or null if nobody registered
                 winner: open ? undefined : fullName(ensureWinner(year, month, day)),
             };
@@ -130,9 +137,9 @@ async function getAvailablePrizes(_, res) {
         year,
         month,
         now: now.toISOString(),
-        opens_at: dayStart(1).toISOString(),
-        closes_at: dayStart(LAST_DAY + 1).toISOString(),
-        opened_days,
+        opens_at: dayStart(year, month, 1).toISOString(),
+        closes_at: dayStart(year, month, LAST_DAY + 1).toISOString(),
+        opened_days: openedDays,
         prizes,
     });
 }
@@ -223,7 +230,7 @@ const fullName = (winner) => winner ? `${winner.first_name} ${winner.last_name}`
 const cleanName = (value) => typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 const isValidName = (name) => name.length <= NAME_MAX_LENGTH && NAME_REGEX.test(name);
 
-async function register(req, res) {
+function register(req, res) {
     const body = req.body ?? {};
     const day = body.day;
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
@@ -237,25 +244,16 @@ async function register(req, res) {
         return res.status(400).json({ error: "Utilise ton adresse mail ISEN (prenom.nom@isen-ouest.yncrea.fr)." });
     }
 
-    let prizes_data;
-    try {
-        prizes_data = await loadPrizes();
-    } catch (err) {
-        console.error(`Error loading ${PRIZES_PATH}: ${err.message}`);
-        return res.status(500).json({ error: "Impossible de charger les lots, réessaie plus tard." });
-    }
-
-    const { year, month } = prizes_data;
-    if (!prizes_data.prizes.some(prize => prize.day === day)) {
+    const { year, month, prizes } = req.calendar;
+    if (!prizes.some(prize => prize.day === day)) {
         return res.status(404).json({ error: "Il n'y a pas de lot dans cette case." });
     }
 
-    // Registrations are only open on the prize's day, from midnight to CLOSING_HOUR
-    const now = serverNow();
-    if (now < new Date(year, month - 1, day)) {
+    const state = prizeState(year, month, day);
+    if (state === "upcoming") {
         return res.status(403).json({ error: "Les inscriptions pour ce lot ne sont pas encore ouvertes." });
     }
-    if (now >= closingTime(year, month, day)) {
+    if (state === "closed") {
         return res.status(403).json({ error: "Les inscriptions pour ce lot sont terminées." });
     }
 
@@ -302,7 +300,7 @@ function exportRegistrations(req, res) {
     const { year, month, day } = req.date;
 
     // Make sure the draw is done if registrations are closed, so the winner column is filled
-    if (serverNow() >= closingTime(year, month, day)) ensureWinner(year, month, day);
+    if (prizeState(year, month, day) === "closed") ensureWinner(year, month, day);
     const winner = getWinner(year, month, day);
 
     const rows = db.prepare(`
@@ -330,21 +328,14 @@ function exportRegistrations(req, res) {
 }
 
 // Draw a new winner for a past prize (if the previous one doesn't claim it)
-async function redraw(req, res) {
+function redraw(req, res) {
     const { year, month, day } = req.date;
+    const { calendar } = req;
 
-    let prizes_data;
-    try {
-        prizes_data = await loadPrizes();
-    } catch (err) {
-        console.error(`Error loading ${PRIZES_PATH}: ${err.message}`);
-        return res.status(500).json({ error: "Impossible de charger les lots." });
-    }
-
-    const hasPrize = prizes_data.year === year && prizes_data.month === month
-        && prizes_data.prizes.some(prize => prize.day === day);
+    const hasPrize = calendar.year === year && calendar.month === month
+        && calendar.prizes.some(prize => prize.day === day);
     if (!hasPrize) return res.status(404).json({ error: "Il n'y a pas de lot à cette date." });
-    if (serverNow() < closingTime(year, month, day)) {
+    if (prizeState(year, month, day) !== "closed") {
         return res.status(403).json({ error: `Le tirage ne peut être fait qu'après la clôture des inscriptions (${CLOSING_HOUR} h).` });
     }
 
@@ -388,10 +379,11 @@ async function main() {
     });
 
     app.get("/api/health", (_, res) => res.json({ status: "ok", time: serverNow() }));
-    app.get("/api/available_prizes", getAvailablePrizes);
-    app.post("/api/registrations", express.json({ limit: "2kb" }), register);
-    app.post("/api/bde/registrations", express.json({ limit: "2kb" }), requireBde, exportRegistrations);
-    app.post("/api/bde/redraw", express.json({ limit: "2kb" }), requireBde, redraw);
+    const json = express.json({ limit: "2kb" });
+    app.get("/api/available_prizes", withPrizes, getAvailablePrizes);
+    app.post("/api/registrations", json, withPrizes, register);
+    app.post("/api/bde/registrations", json, requireBde, exportRegistrations);
+    app.post("/api/bde/redraw", json, requireBde, withPrizes, redraw);
 
     app.use("/api", (_, res) => res.status(404).json({ error: "Route inconnue." }));
 
